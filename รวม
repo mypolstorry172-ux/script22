@@ -1,0 +1,392 @@
+-- LocalScript ใส่ใน StarterPlayerScripts
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
+
+-- ======================
+-- สร้าง ScreenGui
+-- ======================
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MindPns_UI"
+screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+screenGui.ResetOnSpawn = false -- ป้องกัน UI หายตอน Respawn
+
+-- ======================
+-- สร้าง Frame หลัก
+-- ======================
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 250, 0, 400)
+frame.Position = UDim2.new(0.5, -125, 0.5, -200)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.BorderSizePixel = 2
+frame.Parent = screenGui
+
+-- Title Bar
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, 0, 0, 30)
+titleLabel.Position = UDim2.new(0, 0, 0, 0)
+titleLabel.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.Text = "MindPns"
+titleLabel.Font = Enum.Font.ArialBold
+titleLabel.TextSize = 18
+titleLabel.Parent = frame
+
+-- ปุ่มปิด
+local closeButton = Instance.new("TextButton")
+closeButton.Size = UDim2.new(0, 20, 0, 20)
+closeButton.Position = UDim2.new(1, -25, 0, 5)
+closeButton.Text = "✖"
+closeButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.Parent = frame
+closeButton.MouseButton1Click:Connect(function()
+    screenGui:Destroy()
+end)
+
+-- ปุ่มพับ/ขยาย
+local toggleButton = Instance.new("TextButton")
+toggleButton.Size = UDim2.new(0, 20, 0, 20)
+toggleButton.Position = UDim2.new(1, -50, 0, 5)
+toggleButton.Text = "▼"
+toggleButton.BackgroundColor3 = Color3.fromRGB(0, 128, 255)
+toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleButton.Parent = frame
+
+-- ======================
+-- สร้าง ScrollFrame สำหรับเนื้อหา
+-- ======================
+local scrollFrame = Instance.new("ScrollingFrame")
+scrollFrame.Size = UDim2.new(1, 0, 1, -30)
+scrollFrame.Position = UDim2.new(0, 0, 0, 30)
+scrollFrame.CanvasSize = UDim2.new(0, 0, 2, 0)
+scrollFrame.ScrollBarThickness = 6
+scrollFrame.BackgroundTransparency = 1
+scrollFrame.Parent = frame
+
+local uiListLayout = Instance.new("UIListLayout")
+uiListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+uiListLayout.Padding = UDim.new(0, 3)
+uiListLayout.Parent = scrollFrame
+
+-- ======================
+-- ฟังก์ชันสร้าง Label + Button
+-- ======================
+local function createLabelAndButton(name)
+    local container = Instance.new("Frame")
+    container.Size = UDim2.new(1, -10, 0, 35)
+    container.BackgroundTransparency = 1
+    container.Parent = scrollFrame
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0, 100, 1, 0)
+    label.Position = UDim2.new(0, 0, 0, 0)
+    label.Text = name
+    label.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.Font = Enum.Font.ArialBold
+    label.TextSize = 16
+    label.Parent = container
+
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(0, 100, 1, 0)
+    button.Position = UDim2.new(0, 110, 0, 0)
+    button.Text = "ปิด"
+    button.BackgroundColor3 = Color3.fromRGB(255, 165, 0)
+    button.TextColor3 = Color3.fromRGB(0, 0, 0)
+    button.Font = Enum.Font.ArialBold
+    button.TextSize = 16
+    button.Parent = container
+
+    return button
+end
+
+-- ======================
+-- สร้างปุ่มแต่ละฟังก์ชัน
+-- ======================
+local warpButton = createLabelAndButton("วาร์ปกล่อง")
+local collectButton = createLabelAndButton("เก็บผล")
+local equipButton = createLabelAndButton("EQUIPน้ำ")
+local equipFruitButton = createLabelAndButton("EQUIPผล")
+local gotoMixButton = createLabelAndButton("Goto Mix")
+local mixButton = createLabelAndButton("Mix")
+local dropButton = createLabelAndButton("Drop")
+local drinkButton = createLabelAndButton("กินน้ำ")
+local hakiButton = createLabelAndButton("Haki") -- ปุ่ม Haki
+
+-- ======================
+-- พับ/ขยายเนื้อหา
+-- ======================
+toggleButton.MouseButton1Click:Connect(function()
+    local collapsed = toggleButton.Text == "▼"
+    for _, child in pairs(scrollFrame:GetChildren()) do
+        if child:IsA("Frame") then
+            child.Visible = not collapsed
+        end
+    end
+    toggleButton.Text = collapsed and "▲" or "▼"
+end)
+
+-- ======================
+-- ฟังก์ชัน Warp
+-- ======================
+local isWarpOn = false
+local function teleportThroughCratesLoop()
+    while isWarpOn do
+        local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+        local hrp = character:WaitForChild("HumanoidRootPart")
+        local cratesFolder = workspace:FindFirstChild("Barrels") and workspace.Barrels:FindFirstChild("Crates")
+        if cratesFolder then
+            for _, crate in ipairs(cratesFolder:GetChildren()) do
+                if not isWarpOn then break end
+                if crate:IsA("BasePart") then
+                    hrp.CFrame = crate.CFrame + Vector3.new(0,5,0)
+                    task.wait(0.1)
+                end
+            end
+        end
+        task.wait(0.1)
+    end
+end
+
+warpButton.MouseButton1Click:Connect(function()
+    isWarpOn = not isWarpOn
+    warpButton.Text = isWarpOn and "เปิด" or "ปิด"
+    warpButton.BackgroundColor3 = isWarpOn and Color3.fromRGB(0,255,0) or Color3.fromRGB(255,165,0)
+    if isWarpOn then task.spawn(teleportThroughCratesLoop) end
+end)
+
+-- ======================
+-- ฟังก์ชัน Collect
+-- ======================
+local isCollectOn = false
+local function fireCratesAndBarrelsLoop()
+    while isCollectOn do
+        for _, obj in pairs(Workspace:GetDescendants()) do
+            if not isCollectOn then break end
+            if obj.Name == "Crate" or obj.Name == "Barrel" then
+                local clickDetector = obj:FindFirstChildWhichIsA("ClickDetector")
+                if clickDetector then fireclickdetector(clickDetector) end
+            end
+        end
+        task.wait(0.1)
+    end
+end
+
+collectButton.MouseButton1Click:Connect(function()
+    isCollectOn = not isCollectOn
+    collectButton.Text = isCollectOn and "เปิด" or "ปิด"
+    collectButton.BackgroundColor3 = isCollectOn and Color3.fromRGB(0,255,0) or Color3.fromRGB(255,165,0)
+    if isCollectOn then task.spawn(fireCratesAndBarrelsLoop) end
+end)
+
+-- ======================
+-- ฟังก์ชัน Equip น้ำ
+-- ======================
+local isEquipOn = false
+local validWaterItems = {["Sour Juice"]=true,["Pear Juice"]=true,["Fruit Juice"]=true,["Pumpkin Juice"]=true,["Banana Juice"]=true,["Apple Juice"]=true,["Coconut Milk"]=true}
+local function equipAllValidItemsLoop()
+    while isEquipOn do
+        local backpack = LocalPlayer:WaitForChild("Backpack")
+        local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+        for _, tool in ipairs(backpack:GetChildren()) do
+            if tool:IsA("Tool") and validWaterItems[tool.Name] then
+                tool.Parent = character
+                task.wait(0.1)
+            end
+        end
+        task.wait(1)
+    end
+end
+
+equipButton.MouseButton1Click:Connect(function()
+    isEquipOn = not isEquipOn
+    equipButton.Text = isEquipOn and "เปิด" or "ปิด"
+    equipButton.BackgroundColor3 = isEquipOn and Color3.fromRGB(0,255,0) or Color3.fromRGB(255,165,0)
+    if isEquipOn then task.spawn(equipAllValidItemsLoop) end
+end)
+
+-- ======================
+-- ฟังก์ชัน Equip ผลไม้
+-- ======================
+local isEquipFruitOn = false
+local validFruitItems = {Apple=true,Pumpkin=true,Cantaloupe=true,["Prickly Pear"]=true,PricklyPear=true,["Green Apple"]=true,Banana=true,Coconut=true,Melon=true}
+local function equipAllFruitItemsLoop()
+    while isEquipFruitOn do
+        local backpack = LocalPlayer:WaitForChild("Backpack")
+        local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+        for _, tool in ipairs(backpack:GetChildren()) do
+            if tool:IsA("Tool") and validFruitItems[tool.Name] then
+                tool.Parent = character
+                task.wait(0.1)
+            end
+        end
+        task.wait(1)
+    end
+end
+
+equipFruitButton.MouseButton1Click:Connect(function()
+    isEquipFruitOn = not isEquipFruitOn
+    equipFruitButton.Text = isEquipFruitOn and "เปิด" or "ปิด"
+    equipFruitButton.BackgroundColor3 = isEquipFruitOn and Color3.fromRGB(0,255,0) or Color3.fromRGB(255,165,0)
+    if isEquipFruitOn then task.spawn(equipAllFruitItemsLoop) end
+end)
+
+-- ======================
+-- ฟังก์ชัน Goto Mix
+-- ======================
+local isGotoMixOn = false
+local target = workspace.Island8.Kitchen:GetChildren()[3].JuicingBowl.Mixer1
+local function teleportToTargetLoop()
+    while isGotoMixOn do
+        local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+        local hrp = character:WaitForChild("HumanoidRootPart")
+        if target and target:IsA("BasePart") then
+            hrp.CFrame = target.CFrame + Vector3.new(0,3,0)
+        end
+        task.wait(0.1)
+    end
+end
+
+gotoMixButton.MouseButton1Click:Connect(function()
+    isGotoMixOn = not isGotoMixOn
+    gotoMixButton.Text = isGotoMixOn and "เปิด" or "ปิด"
+    gotoMixButton.BackgroundColor3 = isGotoMixOn and Color3.fromRGB(0,255,0) or Color3.fromRGB(255,165,0)
+    if isGotoMixOn then task.spawn(teleportToTargetLoop) end
+end)
+
+-- ======================
+-- ฟังก์ชัน Mix
+-- ======================
+local isMixOn = false
+local mixPath = workspace.Island8.Kitchen:GetChildren()[3].JuicingBowl.Mixer2
+local function mixLoop()
+    while isMixOn do
+        if mixPath and mixPath:IsA("BasePart") then
+            local clickDetector = mixPath:FindFirstChildOfClass("ClickDetector")
+            if clickDetector then fireclickdetector(clickDetector) end
+        end
+        task.wait(0.1)
+    end
+end
+
+mixButton.MouseButton1Click:Connect(function()
+    isMixOn = not isMixOn
+    mixButton.Text = isMixOn and "เปิด" or "ปิด"
+    mixButton.BackgroundColor3 = isMixOn and Color3.fromRGB(0,255,0) or Color3.fromRGB(255,165,0)
+    if isMixOn then task.spawn(mixLoop) end
+end)
+
+-- ======================
+-- ฟังก์ชัน Drop ไอเทม
+-- ======================
+dropButton.MouseButton1Click:Connect(function()
+    local character = LocalPlayer.Character
+    if not character then return end
+    for _, tool in pairs(character:GetChildren()) do
+        if tool:IsA("Tool") then
+            tool.Parent = workspace
+        end
+    end
+end)
+
+-- ======================
+-- ฟังก์ชัน กินน้ำ
+-- ======================
+local isDrinkOn = false
+local function drinkWaterLoop()
+    while isDrinkOn do
+        local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+        for _, tool in ipairs(character:GetChildren()) do
+            if tool:IsA("Tool") and validWaterItems[tool.Name] then
+                tool:Activate()
+                task.wait(0.1)
+            end
+        end
+        task.wait(1)
+    end
+end
+
+drinkButton.MouseButton1Click:Connect(function()
+    isDrinkOn = not isDrinkOn
+    drinkButton.Text = isDrinkOn and "เปิด" or "ปิด"
+    drinkButton.BackgroundColor3 = isDrinkOn and Color3.fromRGB(0,255,0) or Color3.fromRGB(255,165,0)
+    if isDrinkOn then task.spawn(drinkWaterLoop) end
+end)
+
+-- ======================
+-- ฟังก์ชัน Haki (FireServer ทุก 0.1 วิ)
+-- ======================
+local isHakiOn = false
+local args = {"On", 1}
+
+local function hakiLoop()
+    while isHakiOn do
+        local userData = workspace:WaitForChild("UserData")
+        local user = userData:WaitForChild("User_9008614833")
+        local iii = user:WaitForChild("III")
+        iii:FireServer(unpack(args))
+        task.wait(0.1)
+    end
+end
+
+hakiButton.MouseButton1Click:Connect(function()
+    isHakiOn = not isHakiOn
+    hakiButton.Text = isHakiOn and "เปิด" or "ปิด"
+    hakiButton.BackgroundColor3 = isHakiOn and Color3.fromRGB(0,255,0) or Color3.fromRGB(255,165,0)
+    if isHakiOn then task.spawn(hakiLoop) end
+end)
+
+-- ======================
+-- ทำให้ Frame ลากได้
+-- ======================
+local dragging = false
+local dragInput, inputPos, framePos
+
+local function update(input)
+    local delta = input.Position - inputPos
+    frame.Position = UDim2.new(
+        framePos.X.Scale,
+        framePos.X.Offset + delta.X,
+        framePos.Y.Scale,
+        framePos.Y.Offset + delta.Y
+    )
+end
+
+local function startDrag(input)
+    dragging = true
+    inputPos = input.Position
+    framePos = frame.Position
+
+    input.Changed:Connect(function()
+        if input.UserInputState == Enum.UserInputState.End then
+            dragging = false
+        end
+    end)
+end
+
+titleLabel.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        startDrag(input)
+    end
+end)
+
+titleLabel.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        update(input)
+    end
+end)
+
+-- ======================
+-- ตรวจสอบการ Respawn เพื่อให้ฟังก์ชันยังทำงานกับตัวละครใหม่
+-- ======================
+LocalPlayer.CharacterAdded:Connect(function(char)
+    -- ไม่ต้องทำอะไรเพิ่มเติมเพราะ loop ทุกฟังก์ชันจะเรียก Character ปัจจุบันอยู่แล้ว
+end)
